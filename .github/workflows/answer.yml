@@ -1,0 +1,23 @@
+name: P0 synthetic input
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions: {}
+jobs:
+  answer:
+    if: github.repository == 'ben2harwood-lgtm/p0-fork-check-20261220' && github.event.pull_request.user.id == 295635900 && github.event.pull_request.head.repo.full_name == 'bengharwood-arch/p0-fork-check-20261220'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Check synthetic answer without running fork code
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          FORK: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -eu
+          test "$FORK" = "bengharwood-arch/p0-fork-check-20261220"
+          echo "Testing $HEAD_SHA"
+          curl --fail --silent --show-error --retry 2 --max-time 10 --max-filesize 8 "https://raw.githubusercontent.com/$FORK/$HEAD_SHA/answer.txt" -o "$RUNNER_TEMP/answer"
+          grep -qx '42' "$RUNNER_TEMP/answer" && test "$(cat "$RUNNER_TEMP/answer")" = "42" || { echo "Expected 42"; exit 1; }
+          echo "Correct synthetic answer"
